@@ -540,7 +540,6 @@ function registerThrow(target, mult) {
   curThrow++;
   fullRender();
   persistAll();
-  checkWin();
 }
 
 function registerMiss() {
@@ -549,10 +548,10 @@ function registerMiss() {
   curThrow++;
   fullRender();
   persistAll();
-  checkWin();
 }
 
 function nextTurn() {
+  checkWin();
   saveUndo();
   curIdx = (curIdx + 1) % players.length;
   curThrow = 0;
