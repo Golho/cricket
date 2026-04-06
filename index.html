@@ -34,6 +34,7 @@
   _link.rel = 'manifest'; _link.href = _url;
   document.currentScript.after(_link);
 </script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0e0f'/><text y='72' x='50' text-anchor='middle' font-size='65'>🎯</text></svg>">
 
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -311,6 +312,73 @@
     font-weight: 700; letter-spacing: 4px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;
   }
   .play-again-btn:hover { background: var(--accent); color: var(--bg); }
+
+  .hamburger-btn {
+    background: none; border: none; cursor: pointer; padding: 4px 6px 4px 0;
+    display: flex; flex-direction: column; justify-content: center; gap: 5px; flex-shrink: 0;
+  }
+  .hamburger-btn span {
+    display: block; width: 20px; height: 2px; background: var(--muted); border-radius: 2px; transition: background 0.2s;
+  }
+  .hamburger-btn:hover span { background: var(--text); }
+
+  /* ── SIDE DRAWER ── */
+  .drawer-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,0.55);
+  }
+  .drawer-backdrop.active { display: block; }
+  .drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 220px; z-index: 51;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    transform: translateX(-100%); transition: transform 0.25s ease;
+  }
+  .drawer-backdrop.active .drawer { transform: translateX(0); }
+  .drawer-header {
+    padding: 20px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
+  }
+  .drawer-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 18px; cursor: pointer;
+    font-family: 'Oswald', sans-serif; font-size: 15px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text); border: none; background: none; width: 100%; text-align: left;
+    transition: background 0.15s;
+  }
+  .drawer-item:hover { background: var(--surface2); }
+  .drawer-item.danger { color: var(--accent2); }
+  .drawer-item .drawer-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* ── MODAL ── */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.7); align-items: center; justify-content: center;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 28px 24px; max-width: 300px; width: 90%; text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  }
+  .modal-title { font-size: 18px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+  .modal-body { font-size: 13px; color: var(--muted); letter-spacing: 1px; margin-bottom: 24px; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-cancel {
+    flex: 1; padding: 13px; border: 1.5px solid var(--border); border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+  }
+  .modal-cancel:hover { border-color: var(--text); color: var(--text); }
+  .modal-confirm {
+    flex: 1; padding: 13px; border: none; border-radius: 8px;
+    background: var(--accent2); color: #fff;
+    font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+  }
+  .modal-confirm:hover { filter: brightness(1.15); }
 </style>
 </head>
 <body>
@@ -321,7 +389,6 @@
     <div class="logo-dart">🎯</div>
     <h1>Cricket</h1>
     <p>Darts Scorer</p>
-    <p>v. 1.0.1</p>
   </div>
   <div style="width:100%;max-width:380px;">
     <div class="section-label">Players</div>
@@ -330,6 +397,7 @@
   <button class="add-player-btn" id="addPlayerBtn" onclick="addPlayer()">+ Add Player</button>
   <div class="divider"></div>
   <button class="start-btn" id="startBtn" onclick="startGame()" disabled>START GAME</button>
+  <span style="font-size:10px;letter-spacing:2px;color:var(--border);margin-top:auto;padding-top:8px">v. 1.0.1</span>
 </div>
 
 <!-- ══ GAME SCREEN ══ -->
@@ -337,12 +405,17 @@
   <!-- sticky top -->
   <div class="game-header">
     <div class="turn-indicator">
-      <div>
-        <div class="turn-label">Now throwing</div>
-        <div class="turn-player" id="turnPlayer">—</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="hamburger-btn" onclick="openDrawer()" aria-label="Menu">
+          <span></span><span></span><span></span>
+        </button>
+        <div>
+          <div class="turn-label">Now throwing</div>
+          <div class="turn-player" id="turnPlayer">—</div>
+        </div>
       </div>
-      <div>
-        <div class="turn-label" style="text-align:right">This turn</div>
+      <div style="text-align:right">
+        <div class="turn-label">This turn</div>
         <div class="throw-log" id="throwLog"></div>
       </div>
     </div>
@@ -365,6 +438,28 @@
       <button class="undo-btn" id="undoBtn" onclick="undoThrow()" disabled>↩ Undo</button>
       <button class="redo-btn" id="redoBtn" onclick="redoThrow()" disabled>Redo ↪</button>
       <button class="confirm-btn" id="confirmBtn" onclick="nextTurn()" disabled>Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SIDE DRAWER ══ -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this)closeDrawer()">
+  <nav class="drawer">
+    <div class="drawer-header">Menu</div>
+    <button class="drawer-item danger" onclick="closeDrawer();newGame()">
+      <span class="drawer-icon">＋</span> New Game
+    </button>
+  </nav>
+</div>
+
+<!-- ══ CONFIRM MODAL ══ -->
+<div class="modal-backdrop" id="confirmModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">New Game?</div>
+    <div class="modal-body">The current game will be lost.</div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmNewGame()">New Game</button>
     </div>
   </div>
 </div>
@@ -727,6 +822,29 @@ function playAgain() {
   showScreen('setup');
 }
 
+function openDrawer() {
+  document.getElementById('drawerBackdrop').classList.add('active');
+}
+
+function closeDrawer() {
+  document.getElementById('drawerBackdrop').classList.remove('active');
+}
+
+function newGame() {
+  document.getElementById('confirmModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('active');
+}
+
+function confirmNewGame() {
+  closeModal();
+  clearPersisted();
+  renderPlayerList();
+  showScreen('setup');
+}
+
 // ── UTIL ──
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -755,8 +873,12 @@ function showScreen(id) {
       showEnd(winner);
     }
   } else {
-    addPlayer();
-    addPlayer();
+    if (players.length === 0) {
+      addPlayer();
+      addPlayer();
+    } else {
+      renderPlayerList();
+    }
   }
 })();
 </script>
