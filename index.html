@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Cricket Darts</title>
+
+<!-- PWA / home screen app -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cricket">
+<meta name="theme-color" content="#0a0e0f">
+
+<!-- Inline manifest so a single HTML file is enough -->
+<script>
+  const _manifest = {
+    name: "Cricket Darts",
+    short_name: "Cricket",
+    display: "fullscreen",
+    background_color: "#0a0e0f",
+    theme_color: "#0a0e0f",
+    orientation: "portrait",
+    start_url: ".",
+    icons: [{
+      src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0e0f'/><text y='72' x='50' text-anchor='middle' font-size='65'>🎯</text></svg>",
+      sizes: "any",
+      type: "image/svg+xml"
+    }]
+  };
+  const _blob = new Blob([JSON.stringify(_manifest)], {type:'application/json'});
+  const _url  = URL.createObjectURL(_blob);
+  const _link = document.createElement('link');
+  _link.rel = 'manifest'; _link.href = _url;
+  document.currentScript.after(_link);
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e0f;
+    --surface: #111618;
+    --surface2: #1a2022;
+    --border: #2a3538;
+    --accent: #00e5a0;
+    --accent2: #ff4d6d;
+    --accent3: #ffd166;
+    --text: #e8f0ee;
+    --muted: #6b8a82;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    height: -webkit-fill-available;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Oswald', sans-serif;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(0,229,160,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(255,77,109,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    flex-direction: column;
+  }
+  .screen.active { display: flex; }
+
+  /* ── SETUP ── */
+  #setup {
+    overflow-y: auto;
+    align-items: center;
+    padding: 32px 20px 40px;
+    gap: 20px;
+  }
+
+  .logo { text-align: center; }
+  .logo-dart { font-size: 48px; line-height: 1; filter: drop-shadow(0 0 20px rgba(0,229,160,0.5)); }
+  .logo h1 {
+    font-size: 38px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent) 0%, #7fffd4 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .logo p { font-size: 12px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+
+  .section-label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
+  .players-list { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+
+  .player-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-16px); } to { opacity:1; transform:translateX(0); } }
+
+  .player-num { font-size: 11px; letter-spacing: 2px; color: var(--muted); min-width: 24px; }
+  .player-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: 'Oswald', sans-serif; font-size: 16px;
+  }
+  .player-input::placeholder { color: var(--muted); }
+  .remove-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; padding: 2px 4px; transition: color 0.2s; }
+  .remove-btn:hover { color: var(--accent2); }
+
+  .add-player-btn {
+    width: 100%; max-width: 380px; padding: 14px;
+    border: 1.5px dashed var(--border); background: transparent; border-radius: 8px;
+    color: var(--muted); font-family: 'Oswald', sans-serif; font-size: 14px;
+    letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;
+  }
+  .add-player-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .start-btn {
+    width: 100%; max-width: 380px; padding: 18px;
+    background: var(--accent); border: none; border-radius: 10px;
+    color: var(--bg); font-family: 'Oswald', sans-serif; font-size: 18px;
+    font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.2s; box-shadow: 0 0 30px rgba(0,229,160,0.3);
+  }
+  .start-btn:hover { background: #00ffb3; }
+  .start-btn:disabled { background: var(--border); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+
+  .divider { width: 100%; max-width: 380px; height: 1px; background: var(--border); }
+
+  /* ── GAME SCREEN — true fixed layout ── */
+  #game {
+    height: 100dvh;
+    height: 100vh; /* fallback */
+    height: -webkit-fill-available; /* iOS Safari fallback */
+    overflow: hidden;
+  }
+
+  /* sticky header */
+  .game-header {
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 10px;
+    z-index: 10;
+  }
+
+  .turn-indicator { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .turn-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+  .turn-player { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; }
+
+  .throw-log { display: flex; gap: 6px; justify-content: flex-end; align-items: center; min-height: 22px; }
+  .throw-chip {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    background: rgba(0,229,160,0.12);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 5px;
+    padding: 2px 7px;
+    min-width: 36px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+  .throw-chip.empty {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .throw-chip.miss { color: var(--muted); background: transparent; border-color: var(--border); }
+
+  /* scrollable middle — flex-grow fills remaining space */
+  .score-table-wrap {
+    flex: 1 1 0;
+    min-height: 0;          /* critical: lets flexbox shrink below content height */
+    overflow-y: auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 10px 4px;
+  }
+
+  .score-table { width: 100%; border-collapse: collapse; min-width: 260px; }
+  .score-table th {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase;
+    text-align: center; padding: 5px 6px; border-bottom: 1px solid var(--border); font-weight: 400;
+    position: sticky; top: 0; background: var(--bg); z-index: 2;
+  }
+  .score-table th.num-col { text-align: left; min-width: 44px; }
+  .score-table th.player-col { min-width: 72px; }
+
+  .score-table td { text-align: center; padding: 3px 4px; border-bottom: 1px solid rgba(42,53,56,0.5); font-size: 15px; vertical-align: middle; }
+  .score-table td.num-label { text-align: left; font-family: 'Share Tech Mono', monospace; font-size: 15px; color: var(--text); padding-left: 4px; }
+  .num-label span { font-size: 9px; color: var(--muted); margin-left: 2px; }
+
+  .hit-marks { display: flex; align-items: center; justify-content: center; min-height: 32px; gap: 2px; }
+  .mark { font-size: 17px; line-height: 1; }
+  .mark.slash { color: var(--accent3); }
+  .mark.x { color: #ff9a3c; }
+  .mark.bull { color: var(--accent); font-size: 19px; filter: drop-shadow(0 0 6px rgba(0,229,160,0.7)); }
+
+  .points-cell { font-family: 'Share Tech Mono', monospace; font-size: 14px; color: var(--accent3); min-width: 40px; }
+  tfoot td { padding: 6px 4px 4px; }
+  tfoot td.points-cell { font-size: 15px; }
+
+  /* sticky bottom panel */
+  .throw-panel {
+    flex-shrink: 0;
+    padding: 10px 12px 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
+    padding-left: max(12px, env(safe-area-inset-left, 12px));
+    padding-right: max(12px, env(safe-area-inset-right, 12px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 10;
+  }
+
+  .throw-panel-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .pending-throw { font-size: 12px; letter-spacing: 0.5px; color: var(--accent3); text-align: center; min-height: 18px; margin-bottom: 6px; line-height: 1.4; }
+
+  .target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 7px; }
+
+  .target-btn {
+    padding: 12px 4px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    background: var(--surface2); color: var(--text);
+    font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; text-align: center; position: relative;
+  }
+  .target-btn:active { transform: scale(0.93); }
+  .target-btn.flash {
+    background: rgba(0,229,160,0.25) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+  }
+  .target-btn.closed { background: rgba(0,229,160,0.08); border-color: var(--accent); color: var(--accent); }
+  .target-btn.dead { background: transparent; border-color: var(--border); border-style: dashed; color: var(--muted); opacity: 0.4; cursor: not-allowed; }
+  .target-btn.dead:active { transform: none; }
+  .target-btn .closed-badge { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--accent); }
+  .target-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  .multiplier-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 7px; }
+
+  .mult-btn {
+    padding: 10px; border: 1.5px solid var(--border); border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+  }
+  .mult-btn:active { transform: scale(0.93); }
+  .mult-btn.selected { border-color: var(--accent3); background: rgba(255,209,102,0.12); color: var(--accent3); }
+
+  .action-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+
+  .undo-btn, .redo-btn {
+    padding: 13px 4px; border: 1.5px solid var(--border); border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 1px;
+    text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+  }
+  .undo-btn:not(:disabled):hover { border-color: var(--accent2); color: var(--accent2); }
+  .redo-btn:not(:disabled):hover { border-color: #7eb8ff; color: #7eb8ff; }
+  .undo-btn:disabled, .redo-btn:disabled { opacity: 0.28; cursor: not-allowed; }
+
+  .confirm-btn {
+    padding: 13px; border: none; border-radius: 8px;
+    background: var(--accent); color: var(--bg);
+    font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.15s; box-shadow: 0 0 20px rgba(0,229,160,0.25);
+  }
+  .confirm-btn:active { transform: scale(0.93); }
+  .confirm-btn:disabled { background: var(--border); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+
+  /* ── END SCREEN ── */
+  #end {
+    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 20px;
+    text-align: center;
+  }
+  .trophy { font-size: 64px; filter: drop-shadow(0 0 30px rgba(255,209,102,0.6)); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+  .winner-label { font-size: 11px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; }
+  .winner-name {
+    font-size: 42px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent3) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .final-table { width: 100%; max-width: 380px; border-collapse: collapse; }
+  .final-table th { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); font-weight: 400; }
+  .final-table td { padding: 10px 12px; border-bottom: 1px solid rgba(42,53,56,0.5); font-size: 16px; }
+  .final-table td:last-child { text-align: right; font-family: 'Share Tech Mono', monospace; color: var(--accent3); }
+  .rank-cell { color: var(--muted); font-size: 12px; width: 28px; }
+  .play-again-btn {
+    width: 100%; max-width: 380px; padding: 18px;
+    background: transparent; border: 1.5px solid var(--accent); border-radius: 10px;
+    color: var(--accent); font-family: 'Oswald', sans-serif; font-size: 18px;
+    font-weight: 700; letter-spacing: 4px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;
+  }
+  .play-again-btn:hover { background: var(--accent); color: var(--bg); }
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP SCREEN ══ -->
+<div id="setup" class="screen active">
+  <div class="logo">
+    <div class="logo-dart">🎯</div>
+    <h1>Cricket</h1>
+    <p>Darts Scorer</p>
+  </div>
+  <div style="width:100%;max-width:380px;">
+    <div class="section-label">Players</div>
+    <div class="players-list" id="playersList"></div>
+  </div>
+  <button class="add-player-btn" id="addPlayerBtn" onclick="addPlayer()">+ Add Player</button>
+  <div class="divider"></div>
+  <button class="start-btn" id="startBtn" onclick="startGame()" disabled>START GAME</button>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div id="game" class="screen">
+  <!-- sticky top -->
+  <div class="game-header">
+    <div class="turn-indicator">
+      <div>
+        <div class="turn-label">Now throwing</div>
+        <div class="turn-player" id="turnPlayer">—</div>
+      </div>
+      <div>
+        <div class="turn-label" style="text-align:right">This turn</div>
+        <div class="throw-log" id="throwLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- scrollable middle — grows to fill all remaining space -->
+  <div class="score-table-wrap" id="scoreTableWrap"></div>
+
+  <!-- sticky bottom -->
+  <div class="throw-panel">
+    <div class="throw-panel-label">Register throw</div>
+    <div class="pending-throw" id="pendingThrow"></div>
+    <div class="target-grid" id="targetGrid"></div>
+    <div class="multiplier-row">
+      <button class="mult-btn selected" id="m1" onclick="setMult(1)">Single</button>
+      <button class="mult-btn" id="m2" onclick="setMult(2)">Double</button>
+      <button class="mult-btn" id="m3" onclick="setMult(3)">Triple</button>
+    </div>
+    <div class="action-row">
+      <button class="undo-btn" id="undoBtn" onclick="undoThrow()" disabled>↩ Undo</button>
+      <button class="redo-btn" id="redoBtn" onclick="redoThrow()" disabled>Redo ↪</button>
+      <button class="confirm-btn" id="confirmBtn" onclick="nextTurn()" disabled>Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ END SCREEN ══ -->
+<div id="end" class="screen">
+  <div class="trophy">🏆</div>
+  <div class="winner-label">Winner</div>
+  <div class="winner-name" id="winnerName"></div>
+  <table class="final-table" id="finalTable"></table>
+  <button class="play-again-btn" onclick="playAgain()">Play Again</button>
+</div>
+
+<script>
+// ── CONSTANTS ──
+const TARGETS  = [20, 19, 18, 17, 16, 15, 'B'];
+const BULL_VAL = 25;
+
+// ── GAME STATE ──
+let players = [];
+
+// Full-state snapshot stacks for unlimited undo/redo across turns
+let undoStack = [];  // past states (push before each action)
+let redoStack = [];  // future states (push on undo, cleared on new action)
+
+// Live mutable state
+let hits     = {};  // hits[player][target]
+let pts      = {};  // pts[player]
+let curIdx   = 0;   // active player index
+let curThrow = 0;   // throws taken this turn (0-3)
+let pendingMult = 1;
+let turnPtsDelta = 0;   // points gained this turn so far
+let turnThrows = [];    // array of chip labels for this turn, e.g. ["20","T19","x"]
+
+// ── SETUP ──
+function addPlayer() {
+  if (players.length >= 8) return;
+  players.push(`Player ${players.length + 1}`);
+  renderPlayerList();
+}
+
+function removePlayer(i) {
+  players.splice(i, 1);
+  renderPlayerList();
+}
+
+function renderPlayerList() {
+  const list = document.getElementById('playersList');
+  list.innerHTML = '';
+  players.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <span class="player-num">P${i+1}</span>
+      <input class="player-input" type="text" value="${p}" placeholder="Player name"
+        oninput="players[${i}]=this.value;validateStart()">
+      <button class="remove-btn" onclick="removePlayer(${i})">×</button>`;
+    list.appendChild(row);
+  });
+  document.getElementById('addPlayerBtn').style.display = players.length >= 8 ? 'none' : '';
+  validateStart();
+}
+
+function validateStart() {
+  document.getElementById('startBtn').disabled =
+    players.length < 2 || !players.every(p => p.trim().length > 0);
+}
+
+function startGame() {
+  hits = {}; pts = {};
+  players.forEach(p => { hits[p] = {}; TARGETS.forEach(t => hits[p][t] = 0); pts[p] = 0; });
+  curIdx = 0; curThrow = 0; pendingMult = 1;
+  turnPtsDelta = 0; turnThrows = [];
+  undoStack = []; redoStack = [];
+  showScreen('game');
+  setMult(1);
+  fullRender();
+}
+
+// ── LOCALSTORAGE PERSISTENCE ──
+const LS_KEY = 'cricket_darts_v1';
+
+function persistAll() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      players, hits, pts, curIdx, curThrow,
+      undoStack, redoStack,
+      screen: document.querySelector('.screen.active')?.id || 'setup'
+    }));
+  } catch(e) {}
+}
+
+function loadPersisted() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    if (!s.players || s.players.length < 2) return false;
+    players   = s.players;
+    hits      = s.hits;
+    pts       = s.pts;
+    curIdx    = s.curIdx;
+    curThrow  = s.curThrow;
+    undoStack = s.undoStack || [];
+    redoStack = s.redoStack || [];
+    return s.screen || 'setup';
+  } catch(e) { return false; }
+}
+
+function clearPersisted() {
+  try { localStorage.removeItem(LS_KEY); } catch(e) {}
+}
+
+// ── SNAPSHOT HELPERS ──
+function snapshot() {
+  return JSON.stringify({ hits, pts, curIdx, curThrow, turnPtsDelta, turnThrows });
+}
+
+function restore(snap) {
+  const s = JSON.parse(snap);
+  hits = s.hits; pts = s.pts; curIdx = s.curIdx; curThrow = s.curThrow;
+  turnPtsDelta = s.turnPtsDelta ?? 0;
+  turnThrows   = s.turnThrows   ?? [];
+}
+
+// Call before every state-mutating action
+function saveUndo() {
+  undoStack.push(snapshot());
+  redoStack = []; // new action clears redo future
+}
+
+// ── UNDO / REDO (cross-turn) ──
+function undoThrow() {
+  if (undoStack.length === 0) return;
+  redoStack.push(snapshot());
+  restore(undoStack.pop());
+  pendingMult = 1;
+  setMult(1);
+  fullRender();
+  persistAll();
+}
+
+function redoThrow() {
+  if (redoStack.length === 0) return;
+  undoStack.push(snapshot());
+  restore(redoStack.pop());
+  pendingMult = 1;
+  setMult(1);
+  fullRender();
+  persistAll();
+}
+
+// ── GAME LOGIC ──
+function isClosed(t)          { return players.every(p => hits[p][t] >= 3); }
+function isPlayerClosed(p, t) { return hits[p][t] >= 3; }
+
+function registerThrow(target, mult) {
+  saveUndo();
+  const player = players[curIdx];
+  let gained = 0;
+  for (let i = 0; i < mult; i++) {
+    if (hits[player][target] < 3) {
+      hits[player][target]++;
+    } else if (!isClosed(target)) {
+      const val = target === 'B' ? BULL_VAL : Number(target);
+      pts[player] += val;
+      gained += val;
+    }
+  }
+  turnPtsDelta += gained;
+  const prefix = mult === 2 ? 'D' : mult === 3 ? 'T' : '';
+  const tLabel = target === 'B' ? 'B' : String(target);
+  turnThrows.push(prefix + tLabel);
+  curThrow++;
+  fullRender();
+  persistAll();
+  checkWin();
+}
+
+function registerMiss() {
+  saveUndo();
+  turnThrows.push('x');
+  curThrow++;
+  fullRender();
+  persistAll();
+  checkWin();
+}
+
+function nextTurn() {
+  saveUndo();
+  curIdx = (curIdx + 1) % players.length;
+  curThrow = 0;
+  turnPtsDelta = 0;
+  turnThrows = [];
+  pendingMult = 1;
+  setMult(1);
+  fullRender();
+  persistAll();
+}
+
+// ── MULTIPLIER ──
+function setMult(m) {
+  pendingMult = m;
+  [1,2,3].forEach(n => document.getElementById(`m${n}`).classList.toggle('selected', n === m));
+  updatePending();
+}
+
+function updatePending() {
+  const el = document.getElementById('pendingThrow');
+  const player = players[curIdx];
+  const base = pts[player] - turnPtsDelta;
+
+  if (turnPtsDelta > 0) {
+    el.innerHTML = `<span style="color:var(--accent3)">${base} <span style="color:var(--accent)">+${turnPtsDelta}</span> = ${pts[player]}</span>`;
+  } else if (curThrow >= 3) {
+    el.innerHTML = `<span style="color:var(--muted)">No points scored</span>`;
+  } else {
+    el.innerHTML = `<span style="color:var(--muted)">Select multiplier then target</span>`;
+  }
+}
+
+// ── WIN CHECK ──
+function checkWin() {
+  const winner = players.find(p => {
+    if (!TARGETS.every(t => hits[p][t] >= 3)) return false;
+    const higher = players.filter(o => o !== p && pts[o] > pts[p]);
+    return higher.length === 0 || higher.every(o => TARGETS.every(t => hits[o][t] >= 3));
+  });
+  if (winner) setTimeout(() => showEnd(winner), 700);
+}
+
+// ── FULL RENDER ──
+function fullRender() {
+  updateHeader();
+  updateThrowLog();
+  updatePending();
+  renderScoreTable();
+  renderTargetGrid();
+  updateActionButtons();
+}
+
+function updateHeader() {
+  document.getElementById('turnPlayer').textContent = players[curIdx];
+}
+
+function updateThrowLog() {
+  const log = document.getElementById('throwLog');
+  // Always show 3 slots
+  let html = '';
+  for (let i = 0; i < 3; i++) {
+    const label = turnThrows[i];
+    if (!label) {
+      html += `<span class="throw-chip empty">·</span>`;
+    } else if (label === 'x') {
+      html += `<span class="throw-chip miss">✗</span>`;
+    } else {
+      html += `<span class="throw-chip">${label}</span>`;
+    }
+  }
+  log.innerHTML = html;
+}
+
+function updateActionButtons() {
+  document.getElementById('undoBtn').disabled    = undoStack.length === 0;
+  document.getElementById('redoBtn').disabled    = redoStack.length === 0;
+  document.getElementById('confirmBtn').disabled = curThrow === 0;
+  document.getElementById('confirmBtn').textContent = curThrow >= 3 ? 'End Turn' : 'Next →';
+}
+
+function renderScoreTable() {
+  const cur  = players[curIdx];
+  let html = '<table class="score-table"><thead><tr>';
+  html += '<th class="num-col">Target</th>';
+  players.forEach(p => {
+    html += `<th class="player-col" style="${p===cur?'color:var(--accent)':''}">${p}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  TARGETS.forEach(t => {
+    const closed = isClosed(t);
+    const label  = t === 'B' ? `Bull <span>25</span>` : `${t}`;
+    html += `<tr${closed?' style="opacity:0.42"':''}>`;
+    html += `<td class="num-label">${label}</td>`;
+    players.forEach(p => {
+      const h = Math.min(hits[p][t], 3);
+      let mark = '';
+      if      (h === 1) mark = `<span class="mark slash">╱</span>`;
+      else if (h === 2) mark = `<span class="mark x">✕</span>`;
+      else if (h >= 3) mark = `<span class="mark bull">◎</span>`;
+      html += `<td><div class="hit-marks">${mark}</div></td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody><tfoot><tr>';
+  html += '<td class="num-label" style="font-size:9px;letter-spacing:2px;color:var(--muted);padding-top:8px">PTS</td>';
+  players.forEach(p => html += `<td class="points-cell">${pts[p] || '—'}</td>`);
+  html += '</tr></tfoot></table>';
+  document.getElementById('scoreTableWrap').innerHTML = html;
+}
+
+function renderTargetGrid() {
+  const grid    = document.getElementById('targetGrid');
+  grid.innerHTML = '';
+  const done    = curThrow >= 3;
+  const player  = players[curIdx];
+
+  TARGETS.forEach(t => {
+    const allClosed = isClosed(t);
+    const pClosed   = isPlayerClosed(player, t);
+    const btn = document.createElement('button');
+    if (allClosed) {
+      btn.className = 'target-btn dead';
+      btn.innerHTML = (t === 'B' ? '🎯' : t) + '<span class="closed-badge">✕</span>';
+      btn.disabled  = true;
+    } else {
+      btn.className = 'target-btn' + (pClosed ? ' closed' : '');
+      btn.innerHTML = (t === 'B' ? '🎯' : t) + (pClosed ? '<span class="closed-badge">✓</span>' : '');
+      btn.disabled  = done;
+      btn.onclick   = () => {
+        btn.classList.add('flash');
+        setTimeout(() => btn.classList.remove('flash'), 300);
+        registerThrow(t, pendingMult);
+      };
+    }
+    grid.appendChild(btn);
+  });
+
+  const miss = document.createElement('button');
+  miss.className   = 'target-btn';
+  miss.style.color = 'var(--muted)';
+  miss.textContent = '✗';
+  miss.disabled    = done;
+  miss.onclick     = registerMiss;
+  grid.appendChild(miss);
+}
+
+// ── END SCREEN ──
+function showEnd(winner) {
+  document.getElementById('winnerName').textContent = winner;
+  const sorted = [...players].sort((a, b) => {
+    const aC = TARGETS.every(t => hits[a][t] >= 3);
+    const bC = TARGETS.every(t => hits[b][t] >= 3);
+    if (aC && !bC) return -1;
+    if (!aC && bC) return  1;
+    return pts[b] - pts[a];
+  });
+  const medals = ['🥇','🥈','🥉'];
+  let html = '<thead><tr><th></th><th>Player</th><th>Points</th></tr></thead><tbody>';
+  sorted.forEach((p, i) => {
+    html += `<tr><td class="rank-cell">${medals[i]||i+1}</td><td>${p}</td><td>${pts[p]}</td></tr>`;
+  });
+  document.getElementById('finalTable').innerHTML = html + '</tbody>';
+  showScreen('end');
+}
+
+function playAgain() {
+  clearPersisted();
+  players = [];
+  renderPlayerList();
+  showScreen('setup');
+}
+
+// ── UTIL ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  persistAll();
+}
+
+// ── INIT — restore persisted game or start fresh ──
+(function init() {
+  const savedScreen = loadPersisted();
+  if (savedScreen && savedScreen !== 'setup') {
+    // Resume in-progress game
+    showScreen(savedScreen);
+    if (savedScreen === 'game') {
+      setMult(1);
+      fullRender();
+    } else if (savedScreen === 'end') {
+      // Re-derive winner from saved state and show end screen
+      const winner = [...players].sort((a, b) => {
+        const aC = TARGETS.every(t => hits[a][t] >= 3);
+        const bC = TARGETS.every(t => hits[b][t] >= 3);
+        if (aC && !bC) return -1;
+        if (!aC && bC) return 1;
+        return pts[b] - pts[a];
+      })[0];
+      showEnd(winner);
+    }
+  } else {
+    addPlayer();
+    addPlayer();
+  }
+})();
+</script>
+</body>
+</html>
